@@ -118,7 +118,10 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       <li>Compartir → <b>Añadir a pantalla de inicio</b>. Queda como una app y funciona sin conexión.</li>
       <li>En la app: pega tus datos en el bloc (se guardan en el iPhone).</li>
       <li>Para rellenar en la web oficial: usa el marcador «Rellenar» (pasos de la tarjeta de datos).</li>
-      <li>Vigilante en iPhone: instala la extensión gratuita <b>Userscripts</b> (App Store) → Ajustes → Safari → Extensiones → actívala. Copia el script de la tarjeta del vigilante y guárdalo en su carpeta.</li>
+      <li><b>Vigilante en iPhone:</b> instala la extensión gratuita <b>Userscripts</b> (App Store). Ajustes → Apps → Safari → Extensiones → Userscripts → actívala y permite «Todos los sitios». En Userscripts elige una carpeta (por ejemplo, en iCloud).</li>
+      <li>En Safari toca este enlace: <a href="vigilante.user.js" style="font-weight:700">Instalar vigilante</a>. Toca el icono <b>Aa</b> de la barra → <b>Userscripts</b> → <b>Instalar</b>. Se actualiza solo.</li>
+      <li>Aquí, en el bloc, pulsa <b>Copiar todo el bloc</b>. Abre la web de cita previa en Safari: arriba aparece la barra negra y debajo «Pegar mis datos». Púlsalo una vez.</li>
+      <li>Pulsa <b>Activar vigilante</b> y deja Safari abierto con la pantalla encendida (Ajustes → Pantalla y brillo → Bloqueo automático → Nunca, mientras vigilas).</li>
     </ol>
     <p class="warn">Límite de iOS: el vigilante solo trabaja con <b>Safari abierto y la pantalla encendida</b>. En iPhone no hay vibración web y el sonido puede quedar bloqueado hasta que toques la pantalla. Con el teléfono bloqueado no hay forma de vigilar sin un servidor externo.</p>
   </section>
@@ -370,6 +373,7 @@ function vig(D,fill){
     try{if(navigator.vibrate)navigator.vibrate([400,200,400,200,400])}catch(e){}
     try{new Notification('Citas huellas',{body:m,requireInteraction:true})}catch(e){}
     var tt=setInterval(function(){document.title=j++%2?t0:'🚨 '+m},700);
+    setTimeout(function(){alert('🚨 '+m)},500);
     bt.onclick=function(){clearInterval(iv);clearInterval(tt);document.title=t0;bt.textContent='Activar vigilante';bt.onclick=toggle;bar.style.background='#141210';msg.textContent='Vigilante apagado'};
   };
   var render=function(){msg.textContent=s.on?'Vigilando citas · intentos sin hueco: '+(s.n||0)+(s.last?' · '+s.last:''):'Vigilante apagado';bt.textContent=s.on?'Parar':'Activar vigilante'};
