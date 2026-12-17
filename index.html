@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cita de huellas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Citas huellas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#c8371e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: práctico y sereno, como un asistente que te sujeta el papeleo.
+   IDEA: el resguardo de turno de una ventanilla: número grande, datos ordenados.
+   PICTURE: la propia herramienta: botón de entrada, contador de intentos y datos a un toque.
+   COLOUR and TYPE: piedra #e7e4df, negro, ladrillo #c8371e, paneles blancos; Schibsted Grotesk.
+   LAYOUT: una columna para el móvil; dos columnas en pantalla ancha. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeebe6);--panel:light-dark(#ffffff,#221f1c);--line:light-dark(#d3cec6,#3a3530);--soft:light-dark(#5f5a53,#a9a39a);--acc:#c8371e;--ok:light-dark(#1f6b3a,#6fcf8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px}
+.sub{color:var(--soft);margin:0 0 18px;max-width:60ch}
+.ticket{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:16px}
+.go{display:flex;align-items:center;justify-content:center;min-height:60px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:19px;text-decoration:none;padding:0 16px;text-align:center}
+.go:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.count{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+.count b{font-size:clamp(44px,12vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+input,select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cp{min-width:92px}
+textarea{width:100%;font:inherit;font-size:15px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+a.go.small{min-height:48px;font-size:17px;margin:8px 0}
+.cp.done{border-color:var(--ok);color:var(--ok)}
+ol.steps{margin:0;padding-left:1.3em}ol.steps li{margin-bottom:10px}
+ol.steps strong{font-weight:600}
+.tramite{display:block;background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:4px;font-size:14px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--soft)}
+.warn{border-left:4px solid var(--acc);padding:10px 14px;background:var(--panel);border-radius:0 10px 10px 0}
+.log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--soft);max-height:160px;overflow:auto}
+.got{color:var(--ok);font-weight:700}
+@media (prefers-reduced-motion:no-preference){.cp.done{transition:color .2s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Cita de huellas en Madrid</h1>
+  <p class="sub">Tu ayudante para pedir la cita a mano y lo más rápido posible. Tus datos se guardan solo en este dispositivo.</p>
+
+  <section class="ticket" aria-label="Intentos">
+    <a class="go" id="go" href="https://icp.administracionelectronica.gob.es/icpplus/index.html" target="_blank" rel="noopener">Abrir la web de cita previa</a>
+    <div class="count"><b id="n">0</b><span>intentos · <span id="last">aún ninguno</span></span></div>
+    <div class="row">
+      <button class="main" id="try">Anotar intento sin hueco</button>
+      <button id="win">¡Conseguí la cita!</button>
+      <button id="reset">Poner a cero</button>
+    </div>
+    <p class="note" id="status"></p>
+    <ul class="log" id="log"></ul>
+    <div class="note" style="margin-top:14px">
+      <b>Avisos para intentar a tiempo</b> (lunes a viernes, 2 min antes de las 08:00, 14:00 y 21:00).<br>
+      <a class="go" href="avisos.ics" target="_blank" rel="noopener" style="display:inline-block;margin:8px 0">Añadir avisos al calendario</a><br>
+      Si el botón no abre el calendario, créalos a mano: app <b>Reloj → Alarmas → +</b>, hora 07:58, «Repetir» de lunes a viernes, etiqueta «Cita huellas». Repite para 13:58 y 20:58.<br>
+      No hay una hora oficial: las citas canceladas se liberan a cualquier hora. Estas horas son orientativas.
+    </div>
+  </section>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap grid">
+
+  <section class="card">
+    <h2>Mi bloc de datos</h2>
+    <p class="note">Pega aquí todos tus datos de golpe (una línea por dato, p. ej. «Nombre: Ana Pérez»). Se reconocen solos, se rellenan abajo y quedan guardados en este navegador.</p>
+    <textarea id="bloc" rows="6" placeholder="Documento: X1234567A&#10;Nombre: ANA PEREZ&#10;Año de nacimiento: 1990&#10;País: PERU&#10;Teléfono: 600123456&#10;Email: ana@correo.com"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="main" id="bpaste">Pegar y guardar mis datos</button>
+      <button type="button" id="bcopy">Copiar todo el bloc</button>
+    </div>
+    <h2 style="margin-top:18px">Mis datos para copiar</h2>
+    <p class="note">Aquí se ven los datos reconocidos; puedes corregirlos. «Copiar» copia un dato suelto.</p>
+    <div id="fields"></div>
+    <h2 style="margin-top:18px">Botón «Rellenar» (un toque, todos tus datos)</h2>
+    <p class="note">Se instala una sola vez. Luego, en cada pantalla de la web oficial que pida datos, lo tocas y se rellena todo. Tú eliges la cita y confirmas.</p>
+    <p class="note"><b>En ordenador:</b> arrastra este botón a la barra de favoritos (Ctrl+Shift+B). En la web de cita, púlsalo y se rellena todo.</p>
+    <a class="go small" id="bmlink" href="#" draggable="true" onclick="if(this.getAttribute('href')==='#'){alert('Primero guarda tu documento y nombre en el bloc.');return false}">⭐ Rellenar</a>
+    <p class="note"><b>En móvil:</b> usa los pasos de abajo.</p>
+    <button type="button" class="main" id="mkbm">1 · Copiar mi botón «Rellenar»</button>
+    <textarea id="bmtxt" readonly rows="2" style="width:100%;margin-top:8px;display:none;font-size:13px"></textarea>
+    <ol class="steps">
+      <li>Toca el botón de arriba (copia tu botón con tus datos).</li>
+      <li>En Safari, en cualquier página: Compartir → <strong>Añadir marcador</strong>. Nombre: <strong>Rellenar</strong> → Guardar.</li>
+      <li>Abre Marcadores (icono de libro) → Editar → toca «Rellenar» → borra la dirección y <strong>pega</strong> → OK.</li>
+      <li>En la web de cita, cuando pida datos: toca la barra de direcciones, escribe <strong>Rellenar</strong> y toca el marcador que aparece.</li>
+    </ol>
+    <p class="note">Si cambias tus datos, repite los pasos 1 y 3.</p>
+  </section>
+
+  <section class="card">
+    <h2>📱 En tu iPhone, sin el PC</h2>
+    <ol class="steps">
+      <li>Abre esta página en <b>Safari</b> desde su dirección web (no desde un archivo).</li>
+      <li>Compartir → <b>Añadir a pantalla de inicio</b>. Queda como una app y funciona sin conexión.</li>
+      <li>En la app: pega tus datos en el bloc (se guardan en el iPhone).</li>
+      <li>Para rellenar en la web oficial: usa el marcador «Rellenar» (pasos de la tarjeta de datos).</li>
+      <li>Vigilante en iPhone: instala la extensión gratuita <b>Userscripts</b> (App Store) → Ajustes → Safari → Extensiones → actívala. Copia el script de la tarjeta del vigilante y guárdalo en su carpeta.</li>
+    </ol>
+    <p class="warn">Límite de iOS: el vigilante solo trabaja con <b>Safari abierto y la pantalla encendida</b>. En iPhone no hay vibración web y el sonido puede quedar bloqueado hasta que toques la pantalla. Con el teléfono bloqueado no hay forma de vigilar sin un servidor externo.</p>
+  </section>
+
+  <section class="card">
+    <h2>🚨 Vigilante de citas</h2>
+    <p class="note">Una página web no puede mirar la web oficial desde fuera. Por eso el vigilante es un script que se instala una vez en el navegador del ordenador (extensión Tampermonkey). Trabaja dentro de la web oficial: entra, rellena tus datos, pide la cita y, si no hay hueco, reintenta cada 30–60 s. Cuando aparece una cita, <b>suena la alarma, vibra y avisa con notificación</b>. Tú eliges el hueco y confirmas. Si pide captcha, también avisa.</p>
+    <ol class="steps">
+      <li>Instala la extensión <b>Tampermonkey</b> (Chrome o Edge).</li>
+      <li>Guarda antes tus datos en el bloc.</li>
+      <li>Toca <b>Copiar script vigilante</b>.</li>
+      <li>Tampermonkey → <b>Crear un script nuevo</b> → borra todo → pega → Ctrl+S.</li>
+      <li>Abre la web de cita previa: arriba verás una barra negra. Pulsa <b>Activar vigilante</b> y deja la pestaña abierta.</li>
+    </ol>
+    <div class="row">
+      <button type="button" class="main" id="ucopy">Copiar script vigilante</button>
+      <button type="button" id="udl">Descargar .user.js</button>
+      <button type="button" id="utest">Probar alarma</button>
+    </div>
+    <p class="note" id="ustat"></p>
+    <p class="note">Si cambias tus datos, copia el script de nuevo y pégalo. Respeta las pausas: la web bloquea si se consulta demasiado. No resuelve captchas ni confirma la cita por ti. No lo he podido probar contra la web real: si algún paso no avanza, sigue a mano y dímelo.</p>
+  </section>
+
+  <section class="card">
+    <h2>📊 Resumen diario: cuándo sueltan citas</h2>
+    <p class="note">El vigilante apunta cada revisión y cada cita que aparece. Para que aprenda: en la barra negra de la web oficial pulsa <b>Copiar registro</b>, vuelve aquí y pulsa <b>Importar registro</b>. Hazlo una vez al día. Solo ve lo que ocurre mientras el vigilante está activo, así que cuantas más horas lo dejes, más fiable es.</p>
+    <div class="row">
+      <button type="button" class="main" id="himp">Importar registro</button>
+      <button type="button" id="hmark">Acaban de soltar citas (anotar)</button>
+      <button type="button" id="hics">Crear avisos con mis mejores horas</button>
+    </div>
+    <p class="note" id="hmsg"></p>
+    <div id="stats"></div>
+  </section>
+
+  <section class="card">
+    <h2>Pasos en la web</h2>
+    <ol class="steps">
+      <li>Provincia: <strong>Madrid</strong> → Aceptar.</li>
+      <li>En «Trámites Cuerpo Nacional de Policía» elige:
+        <span class="tramite">POLICÍA-TOMA DE HUELLAS (EXPEDICIÓN DE TARJETA) Y RENOVACIÓN DE TARJETA DE LARGA DURACIÓN</span> → Aceptar.</li>
+      <li>Pulsa <strong>Entrar</strong> y luego <strong>Presentación sin Cl@ve</strong>.</li>
+      <li>Pega tu documento, nombre y lo que pida → Aceptar.</li>
+      <li><strong>Solicitar Cita</strong>.</li>
+      <li>Si sale «no hay citas disponibles», anota el intento y vuelve más tarde.</li>
+      <li>Si sale una lista de oficinas, elige <strong>cualquiera de la tabla de cercanía</strong>. No pierdas tiempo buscando la ideal.</li>
+      <li>Pega teléfono y email → Siguiente.</li>
+      <li>Elige el <strong>primer hueco</strong> que salga y confirma. Si te piden un código, míralo en tu SMS o email.</li>
+      <li>Haz <strong>captura de pantalla</strong> del justificante.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Oficinas a 20 km o menos del 28053</h2>
+    <p class="note">Municipios con distancia aproximada en línea recta. Acepta la oficina que te ofrezca la web si está en uno de ellos.</p>
+    <table><thead><tr><th>Municipio</th><th class="n">km aprox.</th></tr></thead><tbody id="near"></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Consejos</h2>
+    <ul>
+      <li>Repite a lo largo del día, también a primera hora y por la noche: los huecos se liberan sin aviso.</li>
+      <li>Ten este ayudante abierto en otra pestaña: copiar y pegar te ahorra los segundos que deciden la cita.</li>
+      <li>Si la web dice que has hecho demasiadas consultas, espera un rato antes de volver.</li>
+    </ul>
+    <p class="warn">Nadie puede venderte una cita oficial: es gratuita. Desconfía de quien la ofrezca por dinero o con un «robot». Una gestoría o un abogado de extranjería sí pueden pedirla por ti.</p>
+    <h2 style="margin-top:18px">Para el día de la cita</h2>
+    <p class="note">Lo que se suele pedir; compruébalo en tu justificante o en la web oficial:</p>
+    <ul>
+      <li>Pasaporte en vigor y el justificante de la cita.</li>
+      <li>Formulario EX-17 relleno.</li>
+      <li>Tasa modelo 790, código 012, pagada.</li>
+      <li>Una foto reciente tamaño carné.</li>
+      <li>La resolución de tu permiso, si la tienes.</li>
+    </ul>
+  </section>
+
+</div></main>
+
+<script>
+{
+const KEY='citaHuellas.v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+let st=load(); st.d=st.d||{}; st.log=st.log||[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}refreshLink()};
+const inputs={};
+const flash=(b,t)=>{const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent=t;setTimeout(()=>b.textContent=o,1800)};
+
+const campos=[
+  ['tipo','Tipo de documento','select',['NIE','Pasaporte']],
+  ['doc','Número de NIE o pasaporte','text'],
+  ['nombre','Nombre y apellidos','text'],
+  ['anio','Año de nacimiento','text'],
+  ['pais','País de nacionalidad','text'],
+  ['tel','Teléfono móvil','tel'],
+  ['email','Email','email']
+];
+const box=document.getElementById('fields');
+for(const [id,lab,tipo,ops] of campos){
+  const f=document.createElement('div');f.className='field';
+  const w=document.createElement('div');
+  const l=document.createElement('label');l.htmlFor='f-'+id;l.textContent=lab;
+  let inp;
+  if(tipo==='select'){inp=document.createElement('select');for(const o of ops){const op=document.createElement('option');op.textContent=o;inp.append(op)}}
+  else{inp=document.createElement('input');inp.type=tipo;inp.autocomplete='off';if(id==='anio')inp.inputMode='numeric'}
+  inp.id='f-'+id; inputs[id]=inp; if(st.d[id])inp.value=st.d[id];
+  inp.addEventListener('input',()=>{st.d[id]=inp.value.trim();save();toBloc()});
+  w.append(l,inp);
+  const b=document.createElement('button');b.type='button';b.className='cp';b.textContent='Copiar';
+  b.addEventListener('click',async()=>{
+    const v=inp.value.trim(); if(!v){b.textContent='Vacío';setTimeout(()=>b.textContent='Copiar',1200);return}
+    try{await navigator.clipboard.writeText(v);b.textContent='Copiado';b.classList.add('done')}
+    catch(e){if(inp.select)inp.select();b.textContent='Mantén y copia'}
+    setTimeout(()=>{b.textContent='Copiar';b.classList.remove('done')},1500);
+  });
+  f.append(w,b);box.append(f);
+}
+
+const LAB={tipo:'Tipo',doc:'Documento',nombre:'Nombre',anio:'Año de nacimiento',pais:'País',tel:'Teléfono',email:'Email'};
+const bloc=document.getElementById('bloc');
+function toBloc(){bloc.value=Object.keys(LAB).filter(k=>st.d[k]).map(k=>LAB[k]+': '+st.d[k]).join('\n')}
+function parseBloc(t){
+  const o={};
+  for(const raw of t.split(/\r?\n/)){
+    const ln=raw.trim();if(!ln)continue;
+    const m=ln.match(/^([^:=]{2,32})[:=]\s*(.+)$/);
+    const k=m?m[1].toLowerCase():'',v=(m?m[2]:ln).trim();
+    let key=null;
+    if(m){
+      if(/tipo/.test(k))key='tipo';
+      else if(/mail|correo/.test(k))key='email';
+      else if(/tel|m[oó]vil|celular/.test(k))key='tel';
+      else if(/nie|pasaporte|documento|\bdoc/.test(k))key='doc';
+      else if(/nombre|apellid/.test(k))key='nombre';
+      else if(/a[nñ]o|nacim/.test(k))key='anio';
+      else if(/pa[ií]s|nacionalidad/.test(k))key='pais';
+    }
+    if(!key){
+      const c=v.replace(/[\s-]/g,'');
+      if(/@/.test(v))key='email';
+      else if(/^[XYZ]\d{7}[A-Z]$/i.test(c))key='doc';
+      else if(/^(19|20)\d\d$/.test(c))key='anio';
+      else if(/^\+?\d{9,14}$/.test(c))key='tel';
+      else continue;
+    }
+    if(key==='tipo'){o.tipo=/pas/i.test(v)?'Pasaporte':'NIE';continue}
+    if(key==='doc'){o.doc=v.replace(/[\s-]/g,'').toUpperCase();if(m&&/pasaporte/.test(k))o.tipo='Pasaporte';else if(/^[XYZ]\d{7}[A-Z]$/.test(o.doc))o.tipo='NIE';continue}
+    o[key]=key==='nombre'||key==='pais'?v.toUpperCase():v;
+  }
+  return o;
+}
+function apply(o){for(const k in o){st.d[k]=o[k];if(inputs[k])inputs[k].value=o[k]}save()}
+function refreshLink(){
+  const a=document.getElementById('bmlink');if(!a)return;
+  const d=Object.assign({tipo:'NIE'},st.d);
+  a.setAttribute('href',(d.doc&&d.nombre)?'javascript:'+encodeURIComponent('('+fill.toString()+')('+JSON.stringify(d)+')'):'#');
+}
+bloc.addEventListener('input',()=>apply(parseBloc(bloc.value)));
+document.getElementById('bpaste').addEventListener('click',async function(){
+  try{const t=await navigator.clipboard.readText();if(!t.trim()){flash(this,'Portapapeles vacío');return}
+    bloc.value=t;const o=parseBloc(t);apply(o);toBloc();flash(this,'Guardado: '+Object.keys(o).length+' datos ✓')}
+  catch(e){bloc.focus();flash(this,'Mantén pulsado en el cuadro y elige Pegar')}
+});
+document.getElementById('bcopy').addEventListener('click',async function(){
+  try{await navigator.clipboard.writeText(bloc.value);flash(this,'Copiado ✓')}catch(e){bloc.select();flash(this,'Copia el texto marcado')}
+});
+toBloc();
+
+/* Aprendizaje diario */
+const HK='citaHuellas.hist';
+let hist=[];try{hist=JSON.parse(localStorage.getItem(HK))||[]}catch(e){}
+const saveH=()=>{try{localStorage.setItem(HK,JSON.stringify(hist.slice(-20000)))}catch(e){}};
+const p2=x=>String(x).padStart(2,'0');
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const hmf=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const addHist=(r,t)=>{hist.push({t:t||Date.now(),r,o:0});saveH();renderStats()};
+function events(){const h=hist.filter(x=>x.r==='h').map(x=>x.t).sort((a,b)=>a-b),ev=[];for(const t of h)if(!ev.length||t-ev[ev.length-1]>600000)ev.push(t);return ev}
+function topHours(){
+  const ev=events().filter(t=>t>Date.now()-30*864e5),c=Array(24).fill(0);
+  for(const t of ev)c[new Date(t).getHours()]++;
+  return {ev,c,top:c.map((n,h)=>[h,n]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,3)};
+}
+function renderStats(){
+  const out=document.getElementById('stats');out.textContent='';
+  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;out.append(e);return e};
+  const y=new Date(Date.now()-864e5),yk=dkey(y),yl=p2(y.getDate())+'/'+p2(y.getMonth()+1);
+  const ye=events().filter(t=>dkey(t)===yk),chk=hist.filter(x=>x.r==='n'&&dkey(x.t)===yk).length;
+  add('p',ye.length?'Ayer ('+yl+') se soltaron citas '+ye.length+(ye.length>1?' veces':' vez')+', a las: '+ye.map(hmf).join(', ')+'. Revisiones sin hueco ese día: '+chk+'.'
+    :'Ayer ('+yl+') no se detectó ninguna cita'+(chk?' en '+chk+' revisiones.':'. No hay revisiones registradas: el vigilante no estuvo activo o no importaste el registro.')).style.fontWeight='600';
+  const {ev,c,top}=topHours();
+  if(ev.length<3){add('p','Aún aprendiendo: '+ev.length+' sueltas registradas en 30 días. Con unas 10 ya se ve un patrón fiable.').className='note';return}
+  add('p','Mejores horas (últimos 30 días, '+ev.length+' sueltas): '+top.map(([h,n])=>p2(h)+':00 ('+n+')').join(' · ')+'.');
+  add('p','👉 Entra y deja el vigilante activo desde 10 minutos antes de: '+top.map(([h])=>p2(h)+':00').join(', ')+'.').style.fontWeight='600';
+  const max=Math.max(...c);
+  for(let h=0;h<24;h++){if(!c[h])continue;const r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;font-size:14px;margin:3px 0';
+    const l=document.createElement('span');l.textContent=p2(h)+'h';l.style.width='34px';
+    const b=document.createElement('span');b.style.cssText='height:12px;border-radius:6px;background:var(--acc);width:'+Math.max(6,c[h]/max*100)+'%';
+    const n=document.createElement('span');n.textContent=c[h];r.append(l,b,n);out.append(r)}
+  const wd=Array(7).fill(0);for(const t of ev)wd[new Date(t).getDay()]++;
+  const nm=['dom','lun','mar','mié','jue','vie','sáb'];
+  add('p','Por día de la semana: '+wd.map((n,i)=>nm[i]+' '+n).join(' · ')+'.').className='note';
+}
+const hmsg=document.getElementById('hmsg');
+document.getElementById('himp').addEventListener('click',async()=>{
+  try{const a=JSON.parse(await navigator.clipboard.readText());if(!Array.isArray(a))throw 0;
+    const seen=new Set(hist.map(x=>x.t+x.r));let n=0;
+    for(const x of a)if(x&&x.t&&(x.r==='h'||x.r==='n')&&!seen.has(x.t+x.r)){hist.push({t:x.t,r:x.r,o:x.o||0});n++}
+    hist.sort((p,q)=>p.t-q.t);saveH();hmsg.textContent='Importados '+n+' registros nuevos.';renderStats()}
+  catch(e){hmsg.textContent='El portapapeles no tiene un registro válido. Pulsa antes «Copiar registro» en la web oficial.'}
+});
+document.getElementById('hmark').addEventListener('click',()=>{addHist('h');hmsg.textContent='Anotado: citas sueltas a las '+hmf(Date.now())+'.'});
+document.getElementById('hics').addEventListener('click',()=>{
+  const {top}=topHours();if(!top.length){hmsg.textContent='Aún no hay horas aprendidas.';return}
+  const d=new Date(Date.now()+864e5),ds=d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
+  const ev=top.map(([h],i)=>{const m=(h*60-10+1440)%1440;return ['BEGIN:VEVENT','UID:mejor-hora-'+i+'@save','DTSTAMP:'+ds+'T000000Z','DTSTART:'+ds+'T'+p2(Math.floor(m/60))+p2(m%60)+'00','DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:Cita huellas: entra ya (hora probable '+p2(h)+':00)','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Activa el vigilante','TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n')}).join('\r\n');
+  const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SAVE//Mejores horas//ES\r\n'+ev+'\r\nEND:VCALENDAR\r\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='mejores-horas.ics';a.click();
+  hmsg.textContent='Avisos creados para: '+top.map(([h])=>p2(h)+':00').join(', ')+' (10 min antes).';
+});
+renderStats();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* Vigilante: se ejecuta en la web oficial (script de Tampermonkey). Esta función solo se convierte en texto. */
+function vig(D,fill){
+  var K='vigHuellas',s={};
+  var rd=function(){try{s=JSON.parse(localStorage.getItem(K))||{}}catch(e){s={}}};
+  var wr=function(){localStorage.setItem(K,JSON.stringify(s))};
+  rd();
+  var START='https://icp.administracionelectronica.gob.es/icpplus/index.html';
+  var txt=function(){return (document.body&&document.body.innerText)||''};
+  var bar=document.createElement('div');
+  bar.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#141210;color:#fff;font:600 15px system-ui;padding:10px;text-align:center';
+  var msg=document.createElement('span'),bt=document.createElement('button');
+  bt.style.cssText='margin-left:12px;padding:6px 12px;font:inherit;cursor:pointer';
+  bar.appendChild(msg);bar.appendChild(bt);document.body.appendChild(bar);
+  var timer=null,cd=null;
+  var lg=function(r,o){var a=[];try{a=JSON.parse(localStorage.getItem('vigLog'))||[]}catch(e){}a.push({t:Date.now(),r:r,o:o||0});if(a.length>5000)a=a.slice(-5000);localStorage.setItem('vigLog',JSON.stringify(a))};
+  var cpb=document.createElement('button');cpb.textContent='Copiar registro';cpb.style.cssText='margin-left:8px;padding:6px 12px;font:inherit;cursor:pointer';
+  cpb.onclick=function(){var v=localStorage.getItem('vigLog')||'[]';var done=function(){cpb.textContent='Copiado ✓';setTimeout(function(){cpb.textContent='Copiar registro'},1500)};try{navigator.clipboard.writeText(v).then(done)}catch(e){prompt('Copia el registro:',v)}};
+  bar.appendChild(cpb);
+  var btn=function(re){var l=[].slice.call(document.querySelectorAll('input[type=submit],input[type=button],button,a'));for(var i=0;i<l.length;i++){var t=(l[i].value||l[i].innerText||'').trim();if(re.test(t)||re.test(l[i].id||''))return l[i]}return null};
+  var later=function(f,ms){timer=setTimeout(function(){if(s.on)f()},ms)};
+  var wait=function(secs,text,f){var left=secs;clearInterval(cd);cd=setInterval(function(){left--;msg.textContent=text+' · reintento en '+left+' s';if(!s.on){clearInterval(cd);return}if(left<=0){clearInterval(cd);f()}},1000)};
+  var alarm=function(m,hit){
+    if(hit)lg('h',document.querySelectorAll('select option').length);
+    s.on=false;wr();clearInterval(cd);bar.style.background='#c8371e';msg.textContent=m;bt.textContent='Silenciar';
+    var iv,k=0,t0=document.title,j=0;
+    try{var c=new (window.AudioContext||window.webkitAudioContext)();iv=setInterval(function(){var o=c.createOscillator();o.connect(c.destination);o.frequency.value=k++%2?880:660;o.start();o.stop(c.currentTime+.25)},400)}catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate([400,200,400,200,400])}catch(e){}
+    try{new Notification('Citas huellas',{body:m,requireInteraction:true})}catch(e){}
+    var tt=setInterval(function(){document.title=j++%2?t0:'🚨 '+m},700);
+    bt.onclick=function(){clearInterval(iv);clearInterval(tt);document.title=t0;bt.textContent='Activar vigilante';bt.onclick=toggle;bar.style.background='#141210';msg.textContent='Vigilante apagado'};
+  };
+  var render=function(){msg.textContent=s.on?'Vigilando citas · intentos sin hueco: '+(s.n||0)+(s.last?' · '+s.last:''):'Vigilante apagado';bt.textContent=s.on?'Parar':'Activar vigilante'};
+  var toggle=function(){
+    s.on=!s.on;if(s.on&&window.Notification&&Notification.permission==='default')Notification.requestPermission();
+    wr();clearTimeout(timer);clearInterval(cd);render();if(s.on)step();
+  };
+  bt.onclick=toggle;
+  var pick=function(re){var sel=document.querySelectorAll('select');for(var i=0;i<sel.length;i++)for(var j=0;j<sel[i].options.length;j++)if(re.test(sel[i].options[j].text))return [sel[i],j];return null};
+  var choose=function(p,okRe){later(function(){p[0].selectedIndex=p[1];p[0].dispatchEvent(new Event('change',{bubbles:true}));var b=btn(okRe);if(b)b.click()},800+Math.random()*700)};
+  var step=function(){
+    if(!s.on)return;
+    var t=txt();
+    if(document.querySelector('img[src*=captcha i],input[name*=captcha i],#captcha')){alarm('Hay un captcha: resuélvelo y pulsa Activar');return}
+    if(/no hay citas|no hay horas|no quedan citas/i.test(t)){
+      lg('n');s.n=(s.n||0)+1;var d=new Date();s.last='último sin hueco '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2);wr();
+      wait(30+Math.floor(Math.random()*30),'Sin hueco (intento '+s.n+')',function(){location.href=START});return;
+    }
+    if(/demasiad|excedido|bloquead|sesi[oó]n.*caduc/i.test(t)){wait(300,'La web pide esperar',function(){location.href=START});return}
+    msg.textContent='Vigilando citas · intentos sin hueco: '+(s.n||0);
+    var p=pick(/toma de huellas.*expedici/i);
+    if(p){choose(p,/^aceptar$|btnaceptar/i);return}
+    p=pick(/^\s*madrid\s*$/i);
+    if(p){choose(p,/^aceptar$|btnaceptar/i);return}
+    var b=btn(/sin cl@ve/i);if(b){later(function(){b.click()},900);return}
+    b=btn(/^entrar$|btnentrar/i);if(b){later(function(){b.click()},900);return}
+    if(document.querySelector('[id*=IdCitado i],[id*=DesCitado i]')){later(function(){fill(D,true);var a=btn(/^aceptar$|btnenviar/i);if(a)a.click()},900+Math.random()*600);return}
+    b=btn(/solicitar cita/i);if(b){later(function(){b.click()},900);return}
+    if(document.querySelector('[id*=elefono i],[id*=mail i]')){fill(D,true);alarm('¡HAY CITA! Completa los datos y elige hueco ya',true);return}
+    if(document.querySelector('select')&&/oficina|sede|comisar/i.test(t)){alarm('¡HAY CITAS! Elige oficina y hueco ya',true);return}
+    msg.textContent='Página no reconocida: continúa a mano y vuelve a pulsar Activar';
+  };
+  render();if(s.on)step();
+}
+function genUS(){
+  const d=Object.assign({tipo:'NIE'},st.d);
+  return ['// ==UserScript==','// @name         Citas huellas Madrid (vigilante)','// @match        https://icp.administracionelectronica.gob.es/icpplus/*','// @grant        none','// ==/UserScript==','(',vig.toString(),')(',JSON.stringify(d),',',fill.toString(),');'].join('\n');
+}
+const ust=document.getElementById('ustat');
+const needData=()=>{if(!st.d.doc||!st.d.nombre){ust.textContent='Primero guarda tu documento y nombre en el bloc.';return true}ust.textContent='';return false};
+document.getElementById('ucopy').addEventListener('click',async function(){
+  if(needData())return;
+  try{await navigator.clipboard.writeText(genUS());flash(this,'Copiado ✓ Pégalo en Tampermonkey')}catch(e){ust.textContent='No se pudo copiar; usa «Descargar .user.js».'}
+});
+document.getElementById('udl').addEventListener('click',()=>{
+  if(needData())return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([genUS()],{type:'text/javascript'}));a.download='citas-huellas.user.js';a.click();
+});
+document.getElementById('utest').addEventListener('click',function(){
+  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
+    const c=new (window.AudioContext||window.webkitAudioContext)();let k=0;const iv=setInterval(()=>{const o=c.createOscillator();o.connect(c.destination);o.frequency.value=k++%2?880:660;o.start();o.stop(c.currentTime+.25);if(k>5)clearInterval(iv)},400);
+    if(navigator.vibrate)navigator.vibrate([300,150,300]);
+    if(window.Notification&&Notification.permission==='granted')new Notification('Citas huellas',{body:'Así sonará el aviso'});
+  }catch(e){}
+  flash(this,'Sonando…');
+});
+
+function fill(D,q){var n=0,N=function(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim()};var ev=function(e){['input','change','blur'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})};var all=[].slice.call(document.querySelectorAll('input,select'));var key=function(e){return ((e.id||'')+' '+(e.name||'')).toLowerCase()};var put=function(re,v){if(!v)return;all.forEach(function(e){if(!re.test(key(e))||e.type==='hidden'||e.type==='radio'||e.type==='checkbox')return;if(e.tagName==='SELECT'){var t=N(v);for(var i=0;i<e.options.length;i++){var o=N(e.options[i].text);if(o===t||o.indexOf(t)===0){e.selectedIndex=i;ev(e);n++;return}}}else{e.value=v;ev(e);n++}})};var r=all.filter(function(e){return e.type==='radio'&&(D.tipo==='Pasaporte'?/pas/i:/nie/i).test(key(e)+' '+e.value)})[0];if(r){r.click();n++}put(/idcitado|documento|txtnie/,D.doc);put(/descitado|nombre/,D.nombre);put(/anno|anio|nacim/,D.anio);put(/paisnac|pais/,D.pais);put(/telefono|telef/,D.tel);put(/email/,D.email);if(!q)alert(n?'Rellenados '+n+' campos. Revisa y pulsa Aceptar.':'En esta pantalla no hay campos para rellenar.');return n}
+const mk=document.getElementById('mkbm'),bt=document.getElementById('bmtxt');
+mk.addEventListener('click',async()=>{
+  const d=Object.assign({tipo:'NIE'},st.d);
+  if(!d.doc||!d.nombre){mk.textContent='Primero escribe documento y nombre';setTimeout(()=>mk.textContent='1 · Copiar mi botón «Rellenar»',2000);return}
+  const u='javascript:'+encodeURIComponent('('+fill.toString()+')('+JSON.stringify(d)+')');
+  bt.value=u;bt.style.display='block';
+  try{await navigator.clipboard.writeText(u);mk.textContent='Copiado ✓ Sigue con el paso 2'}
+  catch(e){bt.select();mk.textContent='Mantén el texto de abajo → Copiar'}
+  setTimeout(()=>mk.textContent='1 · Copiar mi botón «Rellenar»',4000);
+});
+const near=[['Madrid (toda la ciudad)','0–12'],['Getafe','10'],['Rivas-Vaciamadrid','10'],['Coslada','11'],['San Fernando de Henares','13'],['Leganés','13'],['Pozuelo de Alarcón','15'],['Alcorcón','16'],['Pinto','17'],['Fuenlabrada','19'],['Torrejón de Ardoz','19'],['Alcobendas','19'],['Arganda del Rey','20'],['Parla','20'],['Majadahonda','20']];
+const tb=document.getElementById('near');
+for(const [m,k] of near){const tr=tb.insertRow();tr.insertCell().textContent=m;const c=tr.insertCell();c.className='n';c.textContent=k}
+
+const fmt=t=>{const d=new Date(t);const p=x=>String(x).padStart(2,'0');return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes())};
+const render=()=>{
+  const tries=st.log.filter(x=>x.k==='t');
+  document.getElementById('n').textContent=tries.length;
+  document.getElementById('last').textContent=st.log.length?'último: '+fmt(st.log[st.log.length-1].t):'aún ninguno';
+  const won=st.log.find(x=>x.k==='w');
+  const s=document.getElementById('status');
+  s.textContent=won?'Cita conseguida el '+fmt(won.t)+'. Guarda la captura del justificante.':'';
+  s.className=won?'note got':'note';
+  const ul=document.getElementById('log');ul.textContent='';
+  for(const x of st.log.slice(-8).reverse()){const li=document.createElement('li');li.textContent=fmt(x.t)+' · '+(x.k==='w'?'cita conseguida':'sin hueco');ul.append(li)}
+};
+document.getElementById('try').addEventListener('click',()=>{st.log.push({k:'t',t:Date.now()});save();render();addHist('n')});
+document.getElementById('win').addEventListener('click',()=>{st.log.push({k:'w',t:Date.now()});save();render();addHist('h')});
+let armed=false;
+const rb=document.getElementById('reset');
+rb.addEventListener('click',()=>{
+  if(!armed){armed=true;rb.textContent='Toca otra vez para borrar';setTimeout(()=>{armed=false;rb.textContent='Poner a cero'},3000);return}
+  st.log=[];save();render();armed=false;rb.textContent='Poner a cero';
+});
+render();refreshLink();
+}
+</script>
+</body>
+</html>
